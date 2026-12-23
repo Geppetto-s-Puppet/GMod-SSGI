@@ -1,7 +1,8 @@
 # SSGI for Garry's Mod
 
 This shader adds ambient occlusion and one bounce of indirect light!
-[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?edit=true&id=3861745463)
+
+[Steam Workshop](https://steamcommunity.com/sharedfiles/filedetails/?id=3861745463)
 
 It only sees what is on screen. Translucent objects are skipped, and normals are per polygon because GShader rebuilds them from depth.
 
