@@ -11,6 +11,7 @@ Real-time indirect lighting and occlusion, traced against the depth buffer.
 - [Garry's Mod](https://steamcommunity.com/app/4000) — use the `x86-64 Chromium + 64-bit binaries` branch.
 - [GShader Library](https://github.com/Akabenko/GShader-library) — G-buffer (`_rt_WPDepth`, `_rt_NormalsTangents`) and the `pp_vs30` vertex shader.
 - [NikNaks](https://github.com/Nak2/NikNaks) — required by GShader Library.
+- HDR on: **Options → Video → Advanced → High Dynamic Range: Full**. Not tested without it.
 
 Drop the addon in `garrysmod/addons/`, then enable it under **Post Processing → Shaders → Screen Space Global Illumination**.
 
