@@ -1,5 +1,4 @@
-// Snapshot this frame's linear depth so next frame's temporal pass can test it
-// for disocclusion. Written at the trace resolution into an R32F target.
+// Depth snapshot for next frame's disocclusion test.
 #include "ssgi_common.h"
 
 sampler WPDepthBuffer : register( s0 );   // _rt_WPDepth

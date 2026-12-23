@@ -6,6 +6,9 @@ screenspace_general
 	$basetexture	"_rt_FullFrameFB"
 	$texture1		"_rt_WPDepth"
 	$texture2		"_rt_NormalsTangents"
+	$linearread_basetexture	1
+	$linearread_texture1	1
+	$linearwrite	1
 	$ignorez		1
 	$writealpha	1
 	$copyalpha	1

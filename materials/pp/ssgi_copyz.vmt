@@ -4,6 +4,8 @@ screenspace_general
 	$vertexshader	"pp_vs30"
 
 	$basetexture	"_rt_WPDepth"
+	$linearread_basetexture	1
+	$linearwrite	1
 	$ignorez		1
 	$writealpha	1
 	$copyalpha	1

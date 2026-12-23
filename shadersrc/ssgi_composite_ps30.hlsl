@@ -1,12 +1,4 @@
-// ---------------------------------------------------------------------------
-// SSGI resolve - joint bilateral upsample + composite, in one full res pass.
-//
-// The SSGI signal lives at a fraction of the screen resolution. A plain
-// bilinear stretch drags occlusion across depth discontinuities and produces
-// the halos that make cheap SSAO look glued on, so the four nearest low res
-// taps are reweighted by how well their depth and normal match the full res
-// pixel being shaded, and only then blended.
-// ---------------------------------------------------------------------------
+// Joint bilateral upsample, composite and debug views.
 #include "ssgi_common.h"
 
 sampler ColorBuffer   : register( s0 );   // _rt_FullFrameFB
@@ -33,7 +25,6 @@ const float4 C3 : register( c3 );   // x = splitX  y = diffGain  z = aoLightBias
 #define g_AOLightBias C3.z
 #define g_Linearise   C3.w
 
-// Debug view ids. Kept as float compares because $c registers are floats.
 #define DBG_IS( n ) ( abs( g_Debug - (n) ) < 0.5f )
 
 struct PS_INPUT
@@ -49,18 +40,9 @@ float4 main( PS_INPUT i ) : COLOR0
     float4 color = tex2Dlod( ColorBuffer, float4( uv, 0, 0 ) );
     float4 wpd   = tex2Dlod( WPDepthBuffer, float4( uv, 0, 0 ) );
 
-    // Normals are useful on sky pixels too, so this one comes first.
     if ( DBG_IS( 4 ) )
         return float4( SSGI_DecodeNormal( tex2Dlod( NormalBuffer, float4( uv, 0, 0 ) ).rg ) * 0.5f + 0.5f, 1.0f );
 
-    // Pixels with no G-buffer behind them: real sky, and the 3D skybox while
-    // r_shaderlib_3dskybox is off. Screen space has nothing to trace against.
-    // Distant *real* geometry is not in this set - see SSGI_IS_SKY.
-    //
-    // Every isolating debug view returns that term's *neutral* value rather than
-    // the scene, so the excluded region reads as flat and its edge is visible.
-    // Leaving the photographic sky in the middle of an occlusion view just looks
-    // like the effect failed.
     if ( SSGI_IS_SKY( wpd.a ) )
     {
         if ( DBG_IS( 1 ) ) return float4( 0.0f, 0.0f, 0.0f, 1.0f );   // no indirect light
@@ -69,23 +51,32 @@ float4 main( PS_INPUT i ) : COLOR0
         if ( DBG_IS( 5 ) ) return float4( 1.0f, 1.0f, 1.0f, 1.0f );   // infinitely far
         if ( DBG_IS( 7 ) ) return float4( 0.0f, 0.0f, 0.0f, 1.0f );   // nothing changed
         if ( DBG_IS( 8 ) ) return float4( 1.0f, 0.0f, 1.0f, 1.0f );   // outside coverage
+        if ( DBG_IS( 9 ) ) return float4( 0.0f, 0.0f, 0.0f, 1.0f );
         return color;
     }
 
     float  z = SSGI_LinearZ( wpd );
+    float3 P = SSGI_WorldPos( wpd );
     float3 n = SSGI_DecodeNormal( tex2Dlod( NormalBuffer, float4( uv, 0, 0 ) ).rg );
 
+    // 5: depth rings, one cycle per 128 units
     if ( DBG_IS( 5 ) )
-        return float4( ( z / 2000.0f ).xxx, 1.0f );
+        return float4( ( 0.5f + 0.5f * sin( z * ( SSGI_TWOPI / 128.0f ) ) ).xxx, 1.0f );
 
-    // 8: coverage. Anywhere magenta, the G-buffer has no data and no screen
-    //    space technique can reach - this is the map of where SSGI can work.
+    // 9: world grid, 64 units
+    if ( DBG_IS( 9 ) )
+    {
+        float3 fr = frac( P * ( 1.0f / 64.0f ) );
+        float3 g  = min( fr, 1.0f - fr ) + abs( n ) * 4.0f;
+        float  onGrid = ( min( g.x, min( g.y, g.z ) ) < 0.02f ) ? 1.0f : 0.0f;
+        return float4( lerp( SSGI_Luma( color.rgb ).xxx * 0.35f, 1.0f.xxx, onGrid ), 1.0f );
+    }
+
+    // 8: G-buffer coverage
     if ( DBG_IS( 8 ) )
         return float4( SSGI_Luma( color.rgb ).xxx * 0.6f, 1.0f );
 
-    // ---- joint bilateral upsample -------------------------------------------
-    // Bottom-left of the 2x2 low res quad this pixel sits in, plus the bilinear
-    // fractions used as the base weights.
+    // 2x2 low res taps, bilinear weights times edge weights
     float2 lowCoord = uv * g_SSGISize - 0.5f;
     float2 lowBase  = floor( lowCoord );
     float2 f        = lowCoord - lowBase;
@@ -95,7 +86,6 @@ float4 main( PS_INPUT i ) : COLOR0
                            ( 1.0f - f.x ) *         f.y,
                                    f.x   *         f.y );
 
-    // ps_3_0 has no bitwise ops, so the 2x2 offsets are a literal table.
     const float2 kQuad[4] = { float2( 0, 0 ), float2( 1, 0 ), float2( 0, 1 ), float2( 1, 1 ) };
 
     float invZTol = 1.0f / max( g_DepthTol * z * 0.01f, 1e-3f );
@@ -109,12 +99,12 @@ float4 main( PS_INPUT i ) : COLOR0
         float2 suv = ( lowBase + kQuad[t] + 0.5f ) * g_InvSSGISize;
 
         float4 swpd = tex2Dlod( WPDepthBuffer, float4( suv, 0, 0 ) );
-        float  sz   = SSGI_LinearZ( swpd );
+        float3 sP   = SSGI_WorldPos( swpd );
         float3 sn   = SSGI_DecodeNormal( tex2Dlod( NormalBuffer, float4( suv, 0, 0 ) ).rg );
 
-        float wz = exp( -abs( z - sz ) * invZTol );
+        float wz = exp( -abs( dot( n, sP - P ) ) * invZTol );
         float wn = pow( max( dot( n, sn ), 1e-4f ), g_NormalPow );
-        float w  = bilin[t] * wz * wn + 1e-5f;
+        float w  = SSGI_IS_SKY( swpd.a ) ? 1e-5f : ( bilin[t] * wz * wn + 1e-5f );
 
         ssgi += tex2Dlod( SSGIBuffer, float4( suv, 0, 0 ) ) * w;
         wsum += w;
@@ -128,36 +118,30 @@ float4 main( PS_INPUT i ) : COLOR0
     if ( DBG_IS( 2 ) ) return float4( ( 1.0f - ao ).xxx, 1.0f );        // occlusion only
     if ( DBG_IS( 3 ) ) return float4( gi + ( 1.0f - ao ).xxx, 1.0f );   // both, unlit
 
-    // ---- composite ----------------------------------------------------------
     float3 base = lerp( color.rgb, SSGI_ToLinear( color.rgb ), g_Linearise );
 
-    // Occlusion belongs to the ambient term, but the framebuffer has direct and
-    // indirect already summed and no way to separate them. Fading occlusion out
-    // on bright pixels is the standard stand-in: it keeps sunlit surfaces from
-    // being darkened by geometry that never shadowed them.
+    // direct and indirect are already summed in the framebuffer: go easy on lit pixels
     ao *= saturate( 1.0f - SSGI_Luma( base ) * g_AOLightBias );
 
-    // Same problem for the bounce: no albedo to reflect off, so the surface's
-    // own shaded colour stands in and keeps the bounce tinted by the material
-    // instead of washing everything towards white.
     float3 albedo = lerp( 1.0f.xxx, saturate( base * 2.0f ), g_AlbedoBleed );
 
     float3 result = base * ( 1.0f - ao ) + gi * albedo;
     result = lerp( result, SSGI_FromLinear( result ), g_Linearise );
 
-    // ---- comparison views ---------------------------------------------------
-    // 6: A/B split. Left of the divider is the untouched frame, right is the
-    //    composite, so one screenshot carries both halves.
+    // 6: A/B split, 7: difference
     if ( DBG_IS( 6 ) )
     {
         if ( uv.x < g_Split - g_InvFullSize.x ) return color;
         if ( uv.x < g_Split + g_InvFullSize.x ) return float4( 1.0f, 0.0f, 1.0f, 1.0f );
     }
 
-    // 7: what the effect actually changed, amplified. This is the view that
-    //    makes an otherwise invisible difference readable.
     if ( DBG_IS( 7 ) )
         return float4( abs( result - color.rgb ) * g_DiffGain, 1.0f );
+
+    // dither against 8 bit banding in the dark ramps
+    float  ign = frac( 52.9829189f * frac( dot( i.vPos, float2( 0.06711056f, 0.00583715f ) ) ) );
+    float3 rs  = sqrt( max( result, 0.0f ) ) + ( ign - 0.5f ) * ( 1.0f / 255.0f );
+    result = rs * rs;
 
     return float4( result, color.a );
 }

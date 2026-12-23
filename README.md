@@ -104,23 +104,21 @@ being shaded, and only then blended.
 | `pp_ssgi_quality` | `2` | 1 low (4×4), 2 medium (4×6), 3 high (6×8), 4 ultra (8×12) — slices × steps |
 | `pp_ssgi_scale` | `1` | Trace resolution: 0 full, 1 half, 2 quarter |
 | `pp_ssgi_radius` | `160` | Gather radius, world units |
-| `pp_ssgi_maxradius` | `0.12` | Radius cap as a fraction of trace height |
-| `pp_ssgi_minradius` | `4` | Radius floor in pixels — keeps distant surfaces from losing the effect |
+| `pp_ssgi_maxradius` | `0.25` | Radius cap as a fraction of trace height |
 | `pp_ssgi_thickness` | `40` | Assumed occluder thickness, world units |
-| `pp_ssgi_gi` | `1.0` | Indirect light intensity |
-| `pp_ssgi_ao` | `1.0` | Occlusion intensity |
+| `pp_ssgi_gi` | `2.0` | Indirect light intensity |
+| `pp_ssgi_ao` | `1.5` | Occlusion intensity |
 | `pp_ssgi_albedo` | `0.5` | How much the bounce is tinted by the receiving surface |
-| `pp_ssgi_linear` | `2` | 0 gamma, 1 linear, 2 auto (gamma under HDR, where the framebuffer is already linear) |
 | `pp_ssgi_temporal` | `1` | Temporal accumulation |
 | `pp_ssgi_temporal_alpha` | `0.08` | New frame weight — lower is smoother and ghosts more |
 | `pp_ssgi_temporal_clamp` | `2.0` | History clamp width, in neighbourhood std devs |
 | `pp_ssgi_temporal_tol` | `0.05` | Disocclusion depth tolerance, relative |
 | `pp_ssgi_denoise` | `2` | À-trous iterations (0–4) |
 | `pp_ssgi_denoise_wide` | `0` | 5×5 kernel instead of 3×3 |
-| `pp_ssgi_denoise_z` / `_n` / `_l` | `2` / `32` / `4` | Denoise depth / normal / luminance tolerance |
-| `pp_ssgi_upsample_z` / `_n` | `1` / `32` | Upsample depth / normal tolerance |
+| `pp_ssgi_denoise_z` / `_n` | `2` / `32` | Edge tolerance (% of depth) and normal exponent, shared by the denoise and the upsample |
 | `pp_ssgi_ao_lightbias` | `0.6` | Fade occlusion out on bright pixels. `0` occludes direct light too |
-| `pp_ssgi_debug` | `0` | 1 GI, 2 AO, 3 GI+AO, 4 normals, 5 depth, 6 A/B split, 7 difference, 8 coverage |
+| `pp_ssgi_debug` | `0` | 1 GI, 2 AO, 3 GI+AO, 4 normals, 5 depth rings (128 u), 6 A/B split, 7 difference, 8 coverage, 9 world grid (64 u) |
+| `pp_ssgi_viewmodel` | `0` | 1 lets the first person weapon occlude the world |
 | `pp_ssgi_split` / `pp_ssgi_diffgain` | `0.5` / `12` | Divider position for view 6, amplification for view 7 |
 
 Console commands:
@@ -130,6 +128,7 @@ Console commands:
 | `ssgi_diagnose` | Dump the whole pipeline state — branch, G-buffer, hooks, materials, render targets |
 | `ssgi_preset [name]` | Apply a validation preset; no argument lists them |
 | `ssgi_ab` | Toggle the A/B split view |
+| `ssgi_sweep` | Screenshot the current view over a range of AO/GI settings into `data/ssgi_sweep/` |
 
 `ShouldDrawSSGI` is a client hook — return `false` to suppress the effect for a
 frame.
