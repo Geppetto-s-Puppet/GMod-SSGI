@@ -55,7 +55,7 @@ local function Slider( panel, label, key, integer )
 end
 
 list.Set( "PostProcess", "Screen Space Global Illumination", {
-    icon     = "gui/postprocess/icon.jpg",
+    icon     = "gui/postprocess/ssgi.jpg",
     convar   = enabled:GetName(),
     category = "#shaders_pp",
     cpanel   = function( panel )

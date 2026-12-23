@@ -139,10 +139,12 @@ frame.
 Shader sources live in `shadersrc/`; the compiled `.vcs` in `shaders/fxc/` are
 what ship. `bin/ShaderCompile.exe` is ficool2's compiler.
 
+Double click `build.bat`, or:
+
 ```powershell
-.\build.ps1                              # everything that changed
-.\build.ps1 -Force                       # ignore the crc cache
-.\build.ps1 ssgi_trace_high_ps30.hlsl    # one file
+bin\build.ps1                              # everything that changed
+bin\build.ps1 -Force                       # ignore the crc cache
+bin\build.ps1 ssgi_trace_high_ps30.hlsl    # one file
 ```
 
 Regenerating the blue noise texture (void-and-cluster, writes a VTF 7.2 directly):

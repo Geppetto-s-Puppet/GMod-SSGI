@@ -1,0 +1,16 @@
+{
+ "title": "Screen Space Global Illumination (SSGI)",
+ "type": "effects",
+ "tags": [
+  "scenic",
+  "realism"
+ ],
+ "ignore": [
+  "*.md",
+  "*.bat",
+  "*.txt",
+  "bin/*",
+  "shadersrc/*",
+  ".git*"
+ ]
+}

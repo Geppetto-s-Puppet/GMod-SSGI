@@ -14,7 +14,7 @@ param(
     [switch]$Force
 )
 
-$root    = $PSScriptRoot
+$root    = Split-Path $PSScriptRoot -Parent
 $srcDir  = Join-Path $root "shadersrc"
 $outDir  = Join-Path $root "shaders\fxc"
 $tempOut = Join-Path $srcDir "shaders\fxc"
