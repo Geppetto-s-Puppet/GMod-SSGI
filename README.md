@@ -78,8 +78,8 @@ Build
 8 bit output bands on dark gradients. Left is before dithering, right is after.
 
 <p>
-<img src="https://github.com/user-attachments/assets/787300b8-80d3-4072-976b-bac29c13203b" width="440" height="248" />
-<img src="https://github.com/user-attachments/assets/038e1867-356c-4643-8297-01cc88300527" width="440" height="248" />
+<img src="https://github.com/user-attachments/assets/787300b8-80d3-4072-976b-bac29c13203b" width="46%" />
+<img src="https://github.com/user-attachments/assets/038e1867-356c-4643-8297-01cc88300527" width="52%" />
 </p>
 
 ## Special thanks
