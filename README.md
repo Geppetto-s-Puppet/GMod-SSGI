@@ -134,15 +134,6 @@ Console commands:
 `ShouldDrawSSGI` is a client hook — return `false` to suppress the effect for a
 frame.
 
-## Judging whether it is correct
-
-Being *on* and being *right* are different questions, and the second one is not
-answerable by looking at the composited frame. See **[VALIDATION.md](VALIDATION.md)**
-for the protocol: amplify the difference, split the screen, or converge a
-reference and compare against it.
-
----
-
 ## Building
 
 Shader sources live in `shadersrc/`; the compiled `.vcs` in `shaders/fxc/` are

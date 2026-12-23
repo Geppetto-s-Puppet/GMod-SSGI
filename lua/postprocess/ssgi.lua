@@ -451,7 +451,7 @@ concommand.Add( "ssgi_diagnose", function()
     MsgN( "" )
 end, nil, "Print SSGI pipeline state to the console." )
 
--- test presets, see VALIDATION.md
+-- test presets
 local presets = {}
 
 presets["default"] = { desc = "Ship defaults." }
